@@ -1,0 +1,14 @@
+group,module,rtl_top,luts,logic_luts,memory_luts,registers,bram_tiles,dsps,delay_ns,slack_ns,startpoint,endpoint,part,period_ns,vivado_version
+BOOM,boom_core,BoomCore,84180,83989,191,40666,0,64,11.078,8.896,alu_exe_unit/PipelinedMulUnit/imul/in_pipe_b_fn_reg[1]/C,alu_exe_unit/PipelinedMulUnit/imul/io_resp_bits_data_pipe_b_reg[60]/D,xc7k325tffg900-2,20.0,2021.1
+BOOM,boom_tile,BoomTile,122616,121982,634,64544,47.5,64,11.071,8.903,core/alu_exe_unit/PipelinedMulUnit/imul/in_pipe_b_fn_reg[1]/C,core/alu_exe_unit/PipelinedMulUnit/imul/io_resp_bits_data_pipe_b_reg[60]/D,xc7k325tffg900-2,20.0,2021.1
+BOOM,boom_ifpu,IntToFPUnit,1420,1420,0,951,0,0,8.313,11.661,ifpu/in_pipe_b_in1_reg[0]/C,ifpu/io_out_pipe_b_data_reg[54]/D,xc7k325tffg900-2,20.0,2021.1
+BOOM,boom_fpu,FPU,4647,4647,0,1449,0,11,9.655,10.332,dfma/in_in2_reg[61]/C,dfma/fma/mulAddRecFNToRaw_postMul_io_mulAddResult_pipe_b_reg[105]/D,xc7k325tffg900-2,20.0,2021.1
+BOOM,boom_fpu_exe,FPUExeUnit,7460,7341,119,3050,0,20,9.655,10.332,FPUUnit/fpu/dfma/in_in2_reg[61]/C,FPUUnit/fpu/dfma/fma/mulAddRecFNToRaw_postMul_io_mulAddResult_pipe_b_reg[105]/D,xc7k325tffg900-2,20.0,2021.1
+BOOM,boom_divsqrt,FDivSqrtUnit,1777,1777,0,1096,0,9,9.056,10.576,divsqrt/ds/divSqrtRecF64ToRaw/sExp_PC_reg[3]/C,r_out_wdata_double_reg[53]/S,xc7k325tffg900-2,20.0,2021.1
+Rocket Chip,rocket_int_to_fp,IntToFP,1353,1353,0,139,0,0,8.313,11.661,in_pipe_b_in1_reg[0]/C,io_out_pipe_b_data_reg[54]/D,xc7k325tffg900-2,20.0,2021.1
+Rocket Chip,rocket_fma_f32,FPUFMAPipe_l4_f32,885,885,0,279,0,2,6.821,12.811,fma/roundRawFNToRecFN_io_in_pipe_b_sExp_reg[7]/C,io_out_pipe_b_data_reg[23]/S,xc7k325tffg900-2,20.0,2021.1
+Rocket Chip,rocket_fma_f64,FPUFMAPipe_l4_f64,2185,2185,0,479,0,9,9.655,10.332,in_in2_reg[61]/C,fma/mulAddRecFNToRaw_postMul_io_mulAddResult_pipe_b_reg[105]/D,xc7k325tffg900-2,20.0,2021.1
+Rocket Chip,rocket_muladd_pipe_f32,MulAddRecFNPipe_l2_e8_s24,894,894,0,153,0,2,7.087,12.341,roundRawFNToRecFN_io_in_pipe_b_sExp_reg[7]/C,io_out[24],xc7k325tffg900-2,20.0,2021.1
+Rocket Chip,rocket_muladd_pipe_f64,MulAddRecFNPipe_l2_e11_s53,2183,2183,0,276,0,9,9.420,11.104,io_b[63],mulAddRecFNToRaw_postMul_io_mulAddResult_pipe_b_reg[105]/D,xc7k325tffg900-2,20.0,2021.1
+Rocket Chip,rocket_fp_to_fp,FPToFP,403,403,0,348,0,0,7.140,12.834,in_pipe_b_in1_reg[59]/C,io_out_pipe_b_data_reg[10]/D,xc7k325tffg900-2,20.0,2021.1
+Rocket Chip,rocket_fp_to_int,FPToInt,1024,1024,0,139,0,0,7.100,12.328,in_in1_reg[52]/C,io_out_bits_toint[17],xc7k325tffg900-2,20.0,2021.1
