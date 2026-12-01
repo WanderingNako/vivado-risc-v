@@ -25,3 +25,6 @@
 [submodule "generators/rocket-chip-blocks"]
 	path = generators/rocket-chip-blocks
 	url = https://github.com/chipsalliance/rocket-chip-blocks
+[submodule "generators/gemmini"]
+	path = generators/gemmini
+	url = git@github.com:WanderingNako/gemmini.git
