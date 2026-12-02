@@ -107,24 +107,33 @@ linux: linux-stable/arch/riscv/boot/Image
 
 CROSS_COMPILE_LINUX = /opt/riscv-toolchain/bin/riscv64-unknown-linux-gnu-
 
-# --- Gemmini Linux smoke test ---
+# --- Gemmini Linux tests ---
 
 GEMMINI_ROCC_TESTS_DIR := generators/gemmini/software/gemmini-rocc-tests
 GEMMINI_ROCC_TEST := workspace/gemmini-rocc-tests-linux/rocc-test
-
-.PHONY: rocc-test
-rocc-test: $(GEMMINI_ROCC_TEST)
-
-$(GEMMINI_ROCC_TEST): src/rocc-test.c gemmini_params.h Makefile \
+GEMMINI_MATMUL_BENCH := workspace/gemmini-rocc-tests-linux/rocc-matmul-bench
+GEMMINI_ROCC_HEADERS := gemmini_params.h \
     $(GEMMINI_ROCC_TESTS_DIR)/include/gemmini.h \
     $(GEMMINI_ROCC_TESTS_DIR)/include/gemmini_params.h \
     $(GEMMINI_ROCC_TESTS_DIR)/include/gemmini_counter.h \
     $(GEMMINI_ROCC_TESTS_DIR)/rocc-software/src/xcustom.h
+
+.PHONY: rocc-test rocc-matmul-bench
+rocc-test: $(GEMMINI_ROCC_TEST)
+rocc-matmul-bench: $(GEMMINI_MATMUL_BENCH)
+
+$(GEMMINI_ROCC_TEST): src/rocc-test.c $(GEMMINI_ROCC_HEADERS) Makefile
 	mkdir -p $(@D)
 	$(CROSS_COMPILE_LINUX)gcc -std=gnu11 -Os -march=rv64gc -mabi=lp64d \
 	  -msmall-data-limit=0 -ffreestanding -fno-stack-protector -fno-pie \
 	  -ffunction-sections -fdata-sections -nostdlib -static -no-pie \
 	  -Wl,--no-relax,--gc-sections,--build-id=none,-s \
+	  -I$(GEMMINI_ROCC_TESTS_DIR) -include gemmini_params.h $< -o $@
+
+$(GEMMINI_MATMUL_BENCH): src/rocc-matmul-bench.c $(GEMMINI_ROCC_HEADERS) Makefile
+	mkdir -p $(@D)
+	$(CROSS_COMPILE_LINUX)gcc -std=gnu11 -O3 -march=rv64gc -mabi=lp64d \
+	  -static -s -ffunction-sections -fdata-sections -Wl,--gc-sections \
 	  -I$(GEMMINI_ROCC_TESTS_DIR) -include gemmini_params.h $< -o $@
 
 # --- Linux kernel rules ---
