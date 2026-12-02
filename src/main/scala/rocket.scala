@@ -10,6 +10,7 @@ import freechips.rocketchip.tile.{BuildRoCC, OpcodeSet}
 import freechips.rocketchip.util.DontTouch
 import freechips.rocketchip.system._
 import freechips.rocketchip.rocket._
+import gemmini.{CapacityInKilobytes, Dataflow}
 
 class RocketSystem(implicit p: Parameters) extends RocketSubsystem
     with HasAsyncExtInterrupts
@@ -37,6 +38,32 @@ class RocketSystemModuleImp[+L <: RocketSystem](_outer: L) extends RocketSubsyst
 //   )
 //   case SystemBusKey => up(SystemBusKey).copy(beatBytes = bus_bits/8)
 // })
+
+class WithGemmini(mesh_size: Int, bus_bits: Int) extends Config((site, here, up) => {
+  case BuildRoCC => up(BuildRoCC) ++ Seq(
+    (p: Parameters) => {
+      implicit val q = p
+      implicit val v = implicitly[ValName]
+      LazyModule(new gemmini.Gemmini(gemmini.GemminiConfigs.defaultConfig.copy(
+        meshRows = mesh_size,                   // 阵列大小
+        meshColumns = mesh_size,
+        sp_capacity = CapacityInKilobytes(32),  // Scratchpad 32KB
+        acc_capacity = CapacityInKilobytes(16), // Accumulator 16KB
+        has_training_convs = false,             // 关闭训练卷积，省资源
+        has_max_pool = false,                   // 关闭池化
+        has_loop_conv = false,
+        dataflow = Dataflow.WS,                 // Weight Stationary
+        ld_queue_length = 4,                    // 缩减队列深度
+        st_queue_length = 2,
+        ex_queue_length = 4,
+        acc_read_full_width = false,
+        ex_read_from_acc = false,
+        ex_write_to_spad = false
+      )))
+    }
+  )
+  case SystemBusKey => up(SystemBusKey).copy(beatBytes = bus_bits/8)
+})
 
 class WithDebugProgBuf(prog_buf_words: Int, imp_break: Boolean) extends Config((site, here, up) => {
   case DebugModuleKey => up(DebugModuleKey, site).map(_.copy(nProgramBufferWords = prog_buf_words, hasImplicitEbreak = imp_break))
@@ -227,20 +254,21 @@ class Rocket64b2l2 extends Config(
 //   new RocketBaseConfig)
 
 /* With Gemmini 4x4 */
-// class Rocket64b1gem4 extends Config(
-//   new WithGemmini(4, 64)  ++
-//   new WithInclusiveCache  ++
-//   new WithNBreakpoints(8) ++
-//   new WithNBigCores(1)    ++
-//   new RocketBaseConfig)
+class Rocket64b1gem4 extends Config(
+  new WithGemmini(4, 64)  ++
+  new WithInclusiveCache  ++
+  new WithNBreakpoints(8) ++
+  new WithNBigCores(1)    ++
+  new RocketBaseConfig)
 
 /* With Gemmini 8x8 */
-// class Rocket64b1gem8 extends Config(
-//   new WithGemmini(8, 64)  ++
-//   new WithInclusiveCache  ++
-//   new WithNBreakpoints(8) ++
-//   new WithNBigCores(1)    ++
-//   new RocketBaseConfig)
+/* Note: Not Enough LUTs in genesys2 */
+class Rocket64b1gem8 extends Config(
+  new WithGemmini(8, 64)  ++
+  new WithInclusiveCache  ++
+  new WithNBreakpoints(8) ++
+  new WithNBigCores(1)    ++
+  new RocketBaseConfig)
 
 /* With Gemmini 16x16 */
 // class Rocket64b1gem16 extends Config(
@@ -329,6 +357,13 @@ class Rocket64w1 extends Config(
   new RocketBaseConfig)
 
 class Rocket64x1 extends Config(
+  new WithInclusiveCache  ++
+  new WithNBreakpoints(8) ++
+  new boom.v3.common.WithNMediumBooms(1) ++
+  new RocketWideBusConfig)
+
+class Rocket64x1gem4 extends Config(
+  new WithGemmini(4, 256)  ++
   new WithInclusiveCache  ++
   new WithNBreakpoints(8) ++
   new boom.v3.common.WithNMediumBooms(1) ++

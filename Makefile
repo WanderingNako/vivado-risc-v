@@ -107,6 +107,28 @@ linux: linux-stable/arch/riscv/boot/Image
 
 CROSS_COMPILE_LINUX = /opt/riscv-toolchain/bin/riscv64-unknown-linux-gnu-
 
+# --- Gemmini Linux smoke test ---
+
+GEMMINI_ROCC_TESTS_DIR := generators/gemmini/software/gemmini-rocc-tests
+GEMMINI_ROCC_TEST := workspace/gemmini-rocc-tests-linux/rocc-test
+
+.PHONY: rocc-test
+rocc-test: $(GEMMINI_ROCC_TEST)
+
+$(GEMMINI_ROCC_TEST): src/rocc-test.c gemmini_params.h Makefile \
+    $(GEMMINI_ROCC_TESTS_DIR)/include/gemmini.h \
+    $(GEMMINI_ROCC_TESTS_DIR)/include/gemmini_params.h \
+    $(GEMMINI_ROCC_TESTS_DIR)/include/gemmini_counter.h \
+    $(GEMMINI_ROCC_TESTS_DIR)/rocc-software/src/xcustom.h
+	mkdir -p $(@D)
+	$(CROSS_COMPILE_LINUX)gcc -std=gnu11 -Os -march=rv64gc -mabi=lp64d \
+	  -msmall-data-limit=0 -ffreestanding -fno-stack-protector -fno-pie \
+	  -ffunction-sections -fdata-sections -nostdlib -static -no-pie \
+	  -Wl,--no-relax,--gc-sections,--build-id=none,-s \
+	  -I$(GEMMINI_ROCC_TESTS_DIR) -include gemmini_params.h $< -o $@
+
+# --- Linux kernel rules ---
+
 workspace/patch-linux-done: patches/linux.patch patches/fpga-axi-sdc.c patches/fpga-axi-eth.c patches/linux.config
 	if [ -s patches/linux.patch ] ; then cd linux-stable && ( git apply -R --check ../patches/linux.patch 2>/dev/null || git apply ../patches/linux.patch ) ; fi
 	cp -p patches/fpga-axi-eth.c  linux-stable/drivers/net/ethernet
@@ -265,13 +287,18 @@ workspace/$(CONFIG)/system-$(BOARD)/RocketSystem.fir: workspace/$(CONFIG)/system
 	$(SBT) assembly
 	rm workspace/bootrom.img
 
+# Allow SystemVerilog packed arrays for Gemmini aggregate muxes.
+comma := ,
+FIRRTL_ARRAY_OPTION = $(if $(findstring gem,$(CONFIG_SCALA)),,$(comma)disallowPackedArrays)
+
 # Generate Rocket SoC HDL
-workspace/$(CONFIG)/system-$(BOARD).v: workspace/$(CONFIG)/system-$(BOARD)/RocketSystem.fir
+workspace/$(CONFIG)/system-$(BOARD).v: workspace/$(CONFIG)/system-$(BOARD)/RocketSystem.fir Makefile
 	$(FIRRTL) -o workspace/$(CONFIG)/system-$(BOARD)/RocketSystem.v \
 	  --annotation-file=workspace/$(CONFIG)/system-$(BOARD)/RocketSystem.anno.json \
-		--verilog --lowering-options=verifLabels,disallowLocalVariables,disallowPackedArrays,noAlwaysComb \
+		--verilog --lowering-options=verifLabels,disallowLocalVariables$(FIRRTL_ARRAY_OPTION),noAlwaysComb \
 		--disable-annotation-unknown $<
-	cp workspace/$(CONFIG)/system-$(BOARD)/RocketSystem.v workspace/$(CONFIG)/system-$(BOARD).v
+	# firtool appends a file list after the inlined black-box HDL.
+	sed '/^\/\/ .*FILE "firrtl_black_box_resource_files\.f"/,$$d' workspace/$(CONFIG)/system-$(BOARD)/RocketSystem.v >$@
 
 # Generate Rocket SoC wrapper for Vivado
 workspace/$(CONFIG)/rocket.vhdl: workspace/$(CONFIG)/system-$(BOARD).v

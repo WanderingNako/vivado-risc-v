@@ -7,7 +7,6 @@ import chisel3.experimental.{BaseModule, ChiselAnnotation, annotate}
 
 import firrtl.{RenameMap}
 import firrtl.annotations._
-import firrtl.transforms.DontTouchAllTargets
 
 // This is currently consumed by a transformation that runs after MIDAS's core
 // transformations In FireSim, targeting an F1 host, these are consumed by the
@@ -18,13 +17,16 @@ case class FpgaDebugAnnotation(target: chisel3.Data) extends ChiselAnnotation {
 }
 
 case class FirrtlFpgaDebugAnnotation(target: ComponentName) extends
-    SingleTargetAnnotation[ComponentName] with DontTouchAllTargets {
+    SingleTargetAnnotation[ComponentName] {
   def duplicate(n: ComponentName) = this.copy(target = n)
 }
 
 object FpgaDebug {
   def apply(targets: chisel3.Data*): Unit = {
-    targets.map({ t => chisel3.experimental.annotate(FpgaDebugAnnotation(t)) })
+    targets.foreach { target =>
+      dontTouch(target)
+      annotate(FpgaDebugAnnotation(target))
+    }
   }
 }
 
@@ -175,7 +177,7 @@ case class AutoCounterFirrtlAnnotation(
   label: String,
   message: String,
   coverGenerated: Boolean = false)
-    extends firrtl.annotations.Annotation with DontTouchAllTargets {
+    extends firrtl.annotations.Annotation {
   def update(renames: RenameMap): Seq[firrtl.annotations.Annotation] = {
     val renamer = new ReferenceTargetRenamer(renames)
     val renamedTarget = renamer.exactRename(target)
@@ -227,6 +229,9 @@ object PerfCounter {
             reset: Reset,
             label: String,
             message: String): Unit = {
+    dontTouch(target)
+    dontTouch(clock)
+    dontTouch(reset)
     annotate(new ChiselAnnotation {
       def toFirrtl = AutoCounterFirrtlAnnotation(target.toTarget, clock.toTarget,
         reset.toTarget, label, message)
@@ -250,7 +255,7 @@ case class TriggerSourceAnnotation(
     target: ReferenceTarget,
     clock: ReferenceTarget,
     reset: Option[ReferenceTarget],
-    sourceType: Boolean) extends Annotation with FAMEAnnotation with DontTouchAllTargets {
+    sourceType: Boolean) extends Annotation with FAMEAnnotation {
   def update(renames: RenameMap): Seq[firrtl.annotations.Annotation] = {
     val renamer = new ReferenceTargetRenamer(renames)
     val renamedTarget = renamer.exactRename(target)
@@ -265,7 +270,7 @@ case class TriggerSourceAnnotation(
 
 case class TriggerSinkAnnotation(
     target: ReferenceTarget,
-    clock: ReferenceTarget) extends Annotation with FAMEAnnotation with DontTouchAllTargets {
+    clock: ReferenceTarget) extends Annotation with FAMEAnnotation {
   def update(renames: RenameMap): Seq[firrtl.annotations.Annotation] = {
     val renamer = new ReferenceTargetRenamer(renames)
     val renamedTarget = renamer.exactRename(target)
@@ -279,6 +284,8 @@ object TriggerSource {
   private def annotateTrigger(tpe: Boolean)(target: Bool, reset: Option[Bool]): Unit = {
     // Hack: Create dummy nodes until chisel-side instance annotations have been improved
     val clock = WireDefault(Module.clock)
+    dontTouch(target)
+    dontTouch(clock)
     reset.map(dontTouch.apply)
     annotate(new ChiselAnnotation {
       def toFirrtl = TriggerSourceAnnotation(target.toNamed.toTarget, clock.toNamed.toTarget, reset.map(_.toTarget), tpe)
@@ -344,6 +351,8 @@ object TriggerSink {
     // Both the provided node and the generated one need to be dontTouched to stop
     // constProp from optimizing the down stream logic(?)
     dontTouch(target)
+    dontTouch(targetWire)
+    dontTouch(clock)
     annotate(new ChiselAnnotation {
       def toFirrtl = TriggerSinkAnnotation(targetWire.toTarget, clock.toTarget)
     })
